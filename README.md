@@ -5,7 +5,6 @@ https://aliend2.github.io/nioh3-editor/
 or from Deployments. Works in any browser no need to download anything.
 
 It supports both PS5 (APP.BIN) and PC (SAVEDATA.BIN).
-Works for Nioh 3's newest patch 3.0000.010 and both DLCs. For PC, it might (might not 100% sure) break as I couldn't get my hands on the new PC updates.
 Please always make a backup of your own save.
 
 
