@@ -1025,13 +1025,13 @@ function renderStats(main) {
   h += `<div class="card"><h3>Focus Levels</h3><div class="stats">`;
   for (const [name] of FOCUS) h += `<label>${name}</label>` + (fc[name] === null ? `<span class="dim">not found</span>` : `<input data-focus="${name}"${name === FOCUS[4][0] ? " readonly" : ""} value="${u32(data, fc[name])}">`);
   h += `</div></div>`;
-    const to = titleOffsets();
+  const to = titleOffsets();
   h += `<div class="card"><h3>Titles</h3><div class="titles"><span class="th">Title</span><span class="th">Reputation</span><span class="th">Prestige</span>`;
   for (const [name, id] of TITLE_IDS) {
     const t = to[id];
     h += `<label>${name}</label>` + (t ? `<input data-title="${id}" data-f="rank" value="${u32(data, t.rank)}"><input data-title="${id}" data-f="prestige" value="${u32(data, t.prestige)}">` : `<span class="dim">not found</span><span></span>`);
   }
-  h += `</div><div class="note">Reputation is the title's reputation level. Prestige is the prestige points collected from it.</div></div>`;  
+  h += `</div><div class="note">Reputation is the title's reputation level. Prestige is the prestige points collected from it.</div></div>`;
   main.innerHTML = h;
   const lv = [...main.querySelectorAll("[data-focus]:not([readonly])")], tot = main.querySelector("[data-focus][readonly]");
   if (tot) lv.forEach(i => i.oninput = () => { tot.value = lv.reduce((s, x) => s + (+x.value || 0), 0); });
@@ -1068,7 +1068,7 @@ function applyStats() {
     if (sum > 0xFFFFFFFFn) return fail("Total Focus Points is too large");
     writes.push([fc[FOCUS[4][0]], sum, 4]);
   }
-      const bi = main.querySelector("[data-blood]");
+  const bi = main.querySelector("[data-blood]");
   if (bi) {
     const v = bi.value.trim();
     if (!isNum(v) || BigInt(v) > 0xFFFFFFFFn) return fail("Invalid value for Bloodstone Carnage Points");
