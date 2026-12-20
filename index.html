@@ -310,6 +310,10 @@ button.unk:hover:not(:disabled) { color:#fff; background:rgba(251,191,36,.18); b
 .stats input { width:100%; font-variant-numeric:tabular-nums; }
 .stats input[readonly] { color:var(--acc-hi); border-style:dashed; background:transparent; }
 .stats .span2 { grid-column:span 2; font-size:12px; }
+.titles { display:grid; grid-template-columns:auto minmax(80px, 1fr) minmax(80px, 1fr); gap:10px 16px; align-items:center; }
+.titles label { color:var(--dim); }
+.titles input { width:100%; font-variant-numeric:tabular-nums; }
+.titles .th { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); opacity:.8; }
 .note { color:var(--dim); font-size:12px; margin:12px 0 0; line-height:1.55; }
 
 .lab { display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:16px; align-items:start; }
@@ -452,7 +456,7 @@ button.unk:hover:not(:disabled) { color:#fff; background:rgba(251,191,36,.18); b
       <button data-tab="usables" data-desc="Consumables, materials and texts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span class="lbl">Consumables</span><span class="cnt" data-cnt="usables"></span></button>
       <button data-tab="storage" data-desc="Items kept in the storage box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg><span class="lbl">Storage</span><span class="cnt" data-cnt="storage"></span></button>
       <button data-tab="scrolls" data-desc="Scrolls with their level, rarity and effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6"/><path d="M8 4a2 2 0 0 0-2 2v14a2 2 0 0 1-2-2V8"/><path d="M11 9h6M11 13h6M11 17h4"/></svg><span class="lbl">Scrolls</span><span class="cnt" data-cnt="scrolls"></span></button>
-      <button data-tab="stats" data-desc="Attributes, Samurai / Ninja points, soul fragments and focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg><span class="lbl">Stats</span></button>
+      <button data-tab="stats" data-desc="Attributes, Samurai / Ninja points, soul fragments, focus and titles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg><span class="lbl">Stats</span></button>
       <button data-tab="lab" data-desc="The save file itself: memory map, checksum and every byte you are about to change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5.5L4.6 18.2A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.8L14 8.5V3"/><circle cx="10" cy="16" r="1"/><circle cx="14.5" cy="14" r="1"/></svg><span class="lbl">Save Lab</span></button>
     </nav>
   </div>
@@ -544,7 +548,9 @@ const RARITY = { 0: "Common", 1: "Uncommon", 2: "Rare", 3: "Exotic", 4: "Divine"
 const FAM_TYPES = ["Weapon", "Armor"];
 const EXTRA = { 0x00: "None", 0x01: "🔶 Set Effect", 0x02: "🌿 Grace", 0x04: "🌟 Star Trait", 0x08: "🔨 Smithing Material", 0x09: "🔶 Set Effect + 🔨 Smithing Material", 0x0A: "🌿 Grace + 🔨 Smithing Material", 0x0C: "🌟 Star Trait + 🔨 Smithing Material", 0x40: "🔮 Ninjutsu Effect", 0x48: "🔮 Ninjutsu Effect + 🔨 Smithing Material", 0x84: "🌟 Star Trait + Unknown" };
 const TEXT_RE = /^(Smithing Text|Secret Skills Text|Craft Guide):/;
-
+const BLOOD_TAG = hex("FA55B5D004000000");
+const TITLE_TAG = hex("7BF3F61804000000"), TITLE_KEYS = [hex("F6F9CD1D04000000"), hex("AA05683D04000000"), hex("534BB03504000000")];
+const TITLE_IDS = [["Samurai", 50152], ["Ninja", 19338], ["Tactics", 41583], ["Subjugation", 29207], ["Formidable Enemies", 60307], ["Crucible", 1486], ["Exploration", 18917], ["Facilities", 50326], ["Collection", 41813]];
 let data = null, mode = null, dirty = false, touched = false, curTab = "overview";
 const start = {}, lists = { equipment: [], usables: [], storage: [], scrolls: [] }, panel = {};
 
@@ -973,7 +979,17 @@ function focusOffsets() {
   for (const [name, tag] of FOCUS) { const i = findBytes(data, tag); out[name] = i === -1 ? null : i + 8; }
   return out;
 }
-
+function bloodOffset() { const i = findBytes(data, BLOOD_TAG); return i === -1 ? null : i + 8; }
+function titleOffsets() {
+  const out = {}, s = findBytes(data, TITLE_TAG);
+  if (s === -1) return out;
+  const same = (p, tag) => tag.every((b, k) => data[p + k] === b);
+  for (let p = s; same(p, TITLE_TAG) && TITLE_KEYS.every((t, k) => same(p + 12 * (k + 1), t)); p += 48) {
+    const id = u32(data, p + 8);
+    if (id) out[id] = { rank: p + 20, prestige: p + 44 };
+  }
+  return out;
+}
 function renderStats(main) {
   const offs = statOffsets(), half = Math.ceil(STAT_FIELDS.length / 2);
   let h = `<div class="card"><h3>Character Stats</h3><div class="stats">`;
@@ -1001,17 +1017,28 @@ function renderStats(main) {
   h += `</div><div class="card"><h3>Soul Fragments</h3><div class="stats"><label>Soul Fragments</label>`;
   h += fo === null ? `<span class="dim">not found</span>` : `<input data-frag value="${u32(data, fo)}">`;
   h += `</div><div class="note">Max ${QTY_MAX.toLocaleString()}.</div></div>`;
+  const bo = bloodOffset();
+  h += `<div class="card"><h3>Bloodstone Carnage Points</h3><div class="stats"><label>Bloodstone Carnage Points</label>`;
+  h += bo === null ? `<span class="dim">not found</span>` : `<input data-blood value="${u32(data, bo)}">`;
+  h += `</div></div>`;
   const fc = focusOffsets();
   h += `<div class="card"><h3>Focus Levels</h3><div class="stats">`;
   for (const [name] of FOCUS) h += `<label>${name}</label>` + (fc[name] === null ? `<span class="dim">not found</span>` : `<input data-focus="${name}"${name === FOCUS[4][0] ? " readonly" : ""} value="${u32(data, fc[name])}">`);
   h += `</div></div>`;
+    const to = titleOffsets();
+  h += `<div class="card"><h3>Titles</h3><div class="titles"><span class="th">Title</span><span class="th">Reputation</span><span class="th">Prestige</span>`;
+  for (const [name, id] of TITLE_IDS) {
+    const t = to[id];
+    h += `<label>${name}</label>` + (t ? `<input data-title="${id}" data-f="rank" value="${u32(data, t.rank)}"><input data-title="${id}" data-f="prestige" value="${u32(data, t.prestige)}">` : `<span class="dim">not found</span><span></span>`);
+  }
+  h += `</div><div class="note">Reputation is the title's reputation level. Prestige is the prestige points collected from it.</div></div>`;  
   main.innerHTML = h;
   const lv = [...main.querySelectorAll("[data-focus]:not([readonly])")], tot = main.querySelector("[data-focus][readonly]");
   if (tot) lv.forEach(i => i.oninput = () => { tot.value = lv.reduce((s, x) => s + (+x.value || 0), 0); });
 }
 function applyStats() {
   const main = document.getElementById("main");
-  if (!main.querySelector("[data-stat], [data-pts], [data-frag], [data-focus]")) return true;
+  if (!main.querySelector("[data-stat], [data-pts], [data-frag], [data-focus], [data-blood], [data-title]")) return true;
   const offs = statOffsets(), pts = pointOffsets(), fo = fragmentOffset(), fc = focusOffsets(), writes = [];
   for (const inp of main.querySelectorAll("[data-stat]")) {
     const v = inp.value.trim(), [o, size] = offs[inp.dataset.stat];
@@ -1040,6 +1067,18 @@ function applyStats() {
   if (main.querySelector("[data-focus][readonly]")) {
     if (sum > 0xFFFFFFFFn) return fail("Total Focus Points is too large");
     writes.push([fc[FOCUS[4][0]], sum, 4]);
+  }
+      const bi = main.querySelector("[data-blood]");
+  if (bi) {
+    const v = bi.value.trim();
+    if (!isNum(v) || BigInt(v) > 0xFFFFFFFFn) return fail("Invalid value for Bloodstone Carnage Points");
+    writes.push([bloodOffset(), BigInt(v), 4]);
+  }
+  const to = titleOffsets();
+  for (const inp of main.querySelectorAll("[data-title]")) {
+    const v = inp.value.trim(), t = to[inp.dataset.title];
+    if (!t || !isNum(v) || BigInt(v) > 0xFFFFFFFFn) return fail("Invalid title value");
+    writes.push([t[inp.dataset.f], BigInt(v), 4]);
   }
   const changed = writes.filter(([o, v, n]) => readLE(data, o, n) !== v);
   for (const [o, v, n] of changed) writeLE(data, o, v, n);
