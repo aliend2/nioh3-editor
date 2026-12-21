@@ -543,7 +543,7 @@ const POINT_TAGS = { style: hex("D77359C904000000"), total: hex("860F72430400000
 const POINT_STYLES = { 1: "Samurai", 4: "Ninja" };
 const FRAG_TAG = hex("59441E5704000000");
 const FOCUS = [["Life", hex("0155C02904000000")], ["Attack", hex("43D454F404000000")], ["Ki Recovery", hex("44291FD204000000")], ["Luck", hex("F8AD3A5A04000000")], ["Total Focus Points", hex("3B9DDDCA04000000")]];
-const BLOOD_TAG = hex("FA55B5D004000000");
+const BLOOD_TAG = hex("FA55B5D004000000"), FLOOR_TAG = hex("975ECF6F01000000");
 const TITLE_TAG = hex("7BF3F61804000000"), TITLE_KEYS = [hex("F6F9CD1D04000000"), hex("AA05683D04000000"), hex("534BB03504000000")];
 const TITLE_IDS = [["Samurai", 50152], ["Ninja", 19338], ["Tactics", 41583], ["Subjugation", 29207], ["Formidable Enemies", 60307], ["Crucible", 1486], ["Exploration", 18917], ["Facilities", 50326], ["Collection", 41813]];
 
@@ -1010,6 +1010,7 @@ function focusOffsets() {
   return out;
 }
 function bloodOffset() { const i = findBytes(data, BLOOD_TAG); return i === -1 ? null : i + 8; }
+function floorOffset() { const i = findBytes(data, FLOOR_TAG); return i === -1 ? null : i + 8; }
 function titleOffsets() {
   const out = {}, s = findBytes(data, TITLE_TAG);
   if (s === -1) return out;
@@ -1049,9 +1050,12 @@ function renderStats(main) {
   h += fo === null ? `<span class="dim">not found</span>` : `<input data-frag value="${u32(data, fo)}">`;
   h += `</div><div class="note">Max ${QTY_MAX.toLocaleString()}.</div></div>`;
   const bo = bloodOffset();
-  h += `<div class="card"><h3>Bloodstone Carnage Points</h3><div class="stats"><label>Bloodstone Carnage Points</label>`;
+  const fl = floorOffset();
+  h += `<div class="card"><h3>Battlefield of Carnage</h3><div class="stats"><label>Battlefield of Carnage Level</label>`;
+  h += fl === null ? `<span class="dim">not found</span>` : `<input data-floor value="${data[fl]}">`;
+  h += `<label>Carnage Bloodstone Points</label>`;
   h += bo === null ? `<span class="dim">not found</span>` : `<input data-blood value="${u32(data, bo)}">`;
-  h += `</div></div>`;
+  h += `</div><div class="note">Floor 1–20, then Depths: 21–100 = Depth 1–80.</div></div>`;
   const fc = focusOffsets();
   h += `<div class="card"><h3>Focus Levels</h3><div class="stats">`;
   for (const [name] of FOCUS) h += `<label>${name}</label>` + (fc[name] === null ? `<span class="dim">not found</span>` : `<input data-focus="${name}"${name === FOCUS[4][0] ? " readonly" : ""} value="${u32(data, fc[name])}">`);
@@ -1069,7 +1073,7 @@ function renderStats(main) {
 }
 function applyStats() {
   const main = document.getElementById("main");
-  if (!main.querySelector("[data-stat], [data-pts], [data-frag], [data-focus], [data-blood], [data-title]")) return true;
+  if (!main.querySelector("[data-stat], [data-pts], [data-frag], [data-focus], [data-blood], [data-floor], [data-title]")) return true;
   const offs = statOffsets(), pts = pointOffsets(), fo = fragmentOffset(), fc = focusOffsets(), writes = [];
   for (const inp of main.querySelectorAll("[data-stat]")) {
     const v = inp.value.trim(), [o, size] = offs[inp.dataset.stat];
@@ -1102,8 +1106,14 @@ function applyStats() {
   const bi = main.querySelector("[data-blood]");
   if (bi) {
     const v = bi.value.trim();
-    if (!isNum(v) || BigInt(v) > 0xFFFFFFFFn) return fail("Invalid value for Bloodstone Carnage Points");
+    if (!isNum(v) || BigInt(v) > 0xFFFFFFFFn) return fail("Invalid value for Carnage Bloodstone Points");
     writes.push([bloodOffset(), BigInt(v), 4]);
+  }
+  const fli = main.querySelector("[data-floor]");
+  if (fli) {
+    const v = fli.value.trim();
+    if (!isNum(v) || +v > 255) return fail("Invalid value for Battlefield of Carnage Level (0–255)");
+    writes.push([floorOffset(), BigInt(v), 1]);
   }
   const to = titleOffsets();
   for (const inp of main.querySelectorAll("[data-title]")) {
