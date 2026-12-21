@@ -29,11 +29,21 @@ Please always make a backup of your own save.
 
 ## Tips
 - An item whose ID isn't in the list shows as Unknown in the "?" tab.
-- Armor or accessory with no samurai/ninja category would show up in "Armor" or "Accessory" instead of its "Armor ninja/samurai".
 - Some effects might be capped in-game e.g. Untouched Onmyo Magic you can give yourself 10 million, but when you load it and go read effect's ability it'll say Max is 80%. NOT all effects are capped tho.
 - Use this at your own risk online, players may report you when you CO-OP with 10 million effects one-shotting everything.
 - Any unknown effects/gears or whatever please let me know once I get a big list I will update the editor.
-   
+- Armor with no Samurai/Ninja style in the item list gets sorted automatically
+
+   1. Set bonus (first): if the piece has a locked set bonus, the editor looks for known armor
+   in your save with the same bonus and uses its style. Unknown pieces are labelled by their set,
+   e.g. `Unknown (Quller set)`  so searching for Quller still works.
+   2. Set mates by name(second): if the name is known, the editor uses the style of other
+   pieces from the same set, e.g. Benkei Muso's Bracers → Ninja because Benkei Muso's Headgear is Ninja.
+   Skipped for sets that come in both styles like Alchemist which can be worn in both styles.
+   3. No match(fails): known pieces go to the Armor tab, unknown pieces go to the ? tab.
+
+   Guessed styles show `(by set bonus)` or `(by name)` in type column.
+
 ## Credit
 Thanks to **alfazari911** this editor started from his Nioh 3 save editor work. 
  
