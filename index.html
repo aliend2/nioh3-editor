@@ -313,6 +313,7 @@ button.unk:hover:not(:disabled) { color:#fff; background:rgba(251,191,36,.18); b
 .titles { display:grid; grid-template-columns:auto minmax(80px, 1fr) minmax(80px, 1fr); gap:10px 16px; align-items:center; }
 .titles label { color:var(--dim); }
 .titles input { width:100%; font-variant-numeric:tabular-nums; }
+.tact { margin-top:14px; }
 .titles .th { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); opacity:.8; }
 .note { color:var(--dim); font-size:12px; margin:12px 0 0; line-height:1.55; }
 
@@ -544,6 +545,7 @@ const POINT_STYLES = { 1: "Samurai", 4: "Ninja" };
 const FRAG_TAG = hex("59441E5704000000");
 const FOCUS = [["Life", hex("0155C02904000000")], ["Attack", hex("43D454F404000000")], ["Ki Recovery", hex("44291FD204000000")], ["Luck", hex("F8AD3A5A04000000")], ["Total Focus Points", hex("3B9DDDCA04000000")]];
 const BLOOD_TAG = hex("FA55B5D004000000"), FLOOR_TAG = hex("975ECF6F01000000");
+const TROPHY_ID = hex("73DA58B904000000"), TROPHY_VAL = hex("5A0AFB5604000000");
 const TITLE_TAG = hex("7BF3F61804000000"), TITLE_KEYS = [hex("F6F9CD1D04000000"), hex("AA05683D04000000"), hex("534BB03504000000")];
 const TITLE_IDS = [["Samurai", 50152], ["Ninja", 19338], ["Tactics", 41583], ["Subjugation", 29207], ["Formidable Enemies", 60307], ["Crucible", 1486], ["Exploration", 18917], ["Facilities", 50326], ["Collection", 41813]];
 
@@ -1011,6 +1013,22 @@ function focusOffsets() {
 }
 function bloodOffset() { const i = findBytes(data, BLOOD_TAG); return i === -1 ? null : i + 8; }
 function floorOffset() { const i = findBytes(data, FLOOR_TAG); return i === -1 ? null : i + 8; }
+function trophyOffsets() {
+  const out = [], same = (p, tag) => tag.every((b, k) => data[p + k] === b);
+  let p = findBytes(data, TROPHY_ID);
+  while (p !== -1 && !same(p + 12, TROPHY_VAL)) p = findBytes(data, TROPHY_ID, p + 1);
+  if (p === -1) return out;
+  for (; same(p, TROPHY_ID) && same(p + 12, TROPHY_VAL); p += 24) if (u32(data, p + 8)) out.push(p + 20);
+  return out;
+}
+function unlockTrophies() {
+  const t = trophyOffsets();
+  if (!t.length) return alert("Trophy table not found.");
+  if (!confirm(`Set all ${t.length} trophy counters confirm?\nTrohpies load up either when loading game or after game checks itself.`)) return;
+  t.forEach(o => writeLE(data, o, 99, 4));
+  dirty = true; renderStats(document.getElementById("main"));
+  alert(`Set ${t.length} trophy counters unlock.`);
+}
 function titleOffsets() {
   const out = {}, s = findBytes(data, TITLE_TAG);
   if (s === -1) return out;
@@ -1060,6 +1078,9 @@ function renderStats(main) {
   h += `<div class="card"><h3>Focus Levels</h3><div class="stats">`;
   for (const [name] of FOCUS) h += `<label>${name}</label>` + (fc[name] === null ? `<span class="dim">not found</span>` : `<input data-focus="${name}"${name === FOCUS[4][0] ? " readonly" : ""} value="${u32(data, fc[name])}">`);
   h += `</div></div>`;
+  const tc = trophyOffsets();
+  h += `<div class="card"><h3>Trophies</h3><div class="stats"><label>Trophy Counter</label></div>`;
+  h += `<div class="tact"><button type="button" id="btnTrophies"${tc.length ? "" : " disabled"}>Unlock All Trophies</button></div><div class="note">Unlocks all trophies except story-related trophies.</div></div>`;
   const to = titleOffsets();
   h += `<div class="card"><h3>Titles</h3><div class="titles"><span class="th">Title</span><span class="th">Reputation</span><span class="th">Prestige</span>`;
   for (const [name, id] of TITLE_IDS) {
@@ -1068,6 +1089,8 @@ function renderStats(main) {
   }
   h += `</div><div class="note">Reputation is the title's reputation level. Prestige is the prestige points collected from it.</div></div>`;
   main.innerHTML = h;
+  const bt = main.querySelector("#btnTrophies");
+  if (bt) bt.onclick = unlockTrophies;
   const lv = [...main.querySelectorAll("[data-focus]:not([readonly])")], tot = main.querySelector("[data-focus][readonly]");
   if (tot) lv.forEach(i => i.oninput = () => { tot.value = lv.reduce((s, x) => s + (+x.value || 0), 0); });
 }
