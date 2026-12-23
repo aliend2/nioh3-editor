@@ -642,6 +642,7 @@ function writeEffects(base, valOff, effects, idOff = 0) {
     writeLE(data, eo + idOff, e.id, 2); writeLE(data, eo + valOff, e.value, 4);
     data[eo + valOff + 5] = e.cat; data[eo + valOff + 6] = e.extra;
     if (idOff && e.id === 0xFFFF) { writeLE(data, eo, 0, 2); writeLE(data, eo + idOff + 2, 0xFFFF, 2); }
+    if (e.id && e.id !== 0xFFFF && u16(data, eo + idOff + 2) === 0xFFFF) writeLE(data, eo + idOff + 2, 0, 2);
   });
 }
 const PARSE = {
@@ -780,8 +781,17 @@ const savedName = m => (m === "PC" ? "encrypted " : "") + diskName(m);
 function spliceCharacter(target, source) { const out = target.slice(); out.set(source.subarray(BODY_START, BODY_END), BODY_START); return out; }
 function pickFile() {
   return new Promise(resolve => {
-    const inp = document.createElement("input"); inp.type = "file";
-    inp.onchange = async () => { const f = inp.files[0]; resolve(f ? { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) } : null); };
+    document.querySelectorAll("input.picker").forEach(x => x.remove());
+    const inp = document.createElement("input"); inp.type = "file"; inp.className = "picker";
+    inp.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      try { resolve(f ? { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) } : null); }
+      catch (e) { alert("Opening the file failed. If it is in iCloud, download it in the Files app first, then try again."); resolve(null); }
+      inp.remove();
+    };
+    inp.oncancel = () => { inp.remove(); resolve(null); };
+    document.body.appendChild(inp);
     inp.click();
   });
 }
