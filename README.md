@@ -7,7 +7,7 @@ or from Deployments. Works in any browser, no need to download anything.
 It supports both PS5 (APP.BIN) and PC (SAVEDATA.BIN).
 Please always make a backup of your own save.
 
-For PC files ONLY, the editor now loads both encrypted/decrypted save files and gives you back ""ONLY"" the encrypted save, which you load directly into your game. PS5 save files still need to go through GarlicTransfer for decryption/encryption.
+For PC files ONLY, the editor now loads both encrypted/decrypted save files and gives you back **ONLY** the encrypted save, which you load directly into your game. PS5 save files still need to go through GarlicTransfer for decryption/encryption.
 
 
 ## How to use
